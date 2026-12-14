@@ -1,4 +1,4 @@
-const CACHE='scripture-speech-v2.0.0';
+const CACHE='scripture-speech-v2.0.1';
 const SDK='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.102.0';
 const ASSETS=['./','./index.html','./cloud.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(ASSETS.map(x=>new Request(x,{cache:'reload'})));try{const r=await fetch(SDK,{mode:'cors'});if(r.ok)await c.put(SDK,r);}catch{}await self.skipWaiting();})()));
