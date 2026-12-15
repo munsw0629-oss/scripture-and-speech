@@ -1,0 +1,26 @@
+SCRIPTURE TEXTS IN SCRIPTURE & SPEECH (bible/ folder)
+
+Greek New Testament
+  Text: Nestle 1904 Greek New Testament, edited by Eberhard Nestle (British and Foreign
+  Bible Society, 1904). Public domain.
+  Morphology, lemmas and word glosses: MACULA Greek Linguistic Datasets
+  (https://github.com/Clear-Bible/macula-greek) © 2022-2024 Biblica, Inc., licensed under
+  CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Transcription by Diego Santos,
+  morphology by Ulrik Sandborg-Petersen, markup by Jonathan Robie. Word glosses from the
+  Berean Interlinear Bible, placed in the public domain on April 30, 2023.
+
+Hebrew Bible
+  Text: Westminster Leningrad Codex (tanach.us): "All biblical Hebrew text, in any format,
+  may be viewed or copied without restriction."
+  Morphology, lemmas, transliteration and word glosses: MACULA Hebrew Linguistic Datasets
+  (https://github.com/Clear-Bible/macula-hebrew) © 2022-2024 Biblica, Inc., licensed under
+  CC BY 4.0, including OpenScriptures Hebrew Bible morphology (CC BY 4.0) and Cherith
+  Glosses for the Hebrew Old Testament by Andi Wu, © 2022 Cherith Analytics (CC BY 4.0).
+
+English translation
+  World English Bible (https://ebible.org/web/), public domain.
+
+Changes made for this app: words were reformatted into one file per book; parsing codes were
+rewritten as plain-English descriptions; Hebrew verses were matched to English verse numbers
+(where the Hebrew and English numbering differ, the English number is shown in brackets);
+grammar examples and parsing questions were selected automatically from the morphology.
