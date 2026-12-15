@@ -1,9 +1,35 @@
-SCRIPTURE & SPEECH 2.1 — GitHub Pages + Supabase
+SCRIPTURE & SPEECH 2.2.1 — GitHub Pages + Supabase
 
 RELEASE: Candidate for personal testing (not live-tested against Supabase).
 This package preserves the original 35 weekly modules and 210 practice sessions.
 The public Supabase project URL and publishable browser key are preconfigured in
 cloud.js. No database password, service role key or secret key is required.
+
+NEW IN 2.2.1: SOUND UNDER EVERY VERSE
+- Every verse in the Read tab (Greek, Hebrew and Spanish) and every grammar example has
+  sound buttons under it: 🔊 Greek or 🔊 Hebrew, 🔊 English, and 🔊 Español (when Spanish is
+  shown). "Listen to all" reads the whole passage; "All in English" / "Todo en español" do the
+  same in those languages; "Stop" ends it. "Sound buttons" hides or shows the buttons.
+- Audio uses the device's own voices. Greek and Hebrew voices speak MODERN pronunciation
+  (not Erasmian or academic Hebrew). If a device has no Greek or Hebrew voice, the app says how
+  to add one (iPhone: Settings > Accessibility > Spoken Content > Voices; Android: Settings >
+  Text-to-speech > Install voice data).
+
+NEW IN 2.2: SPANISH BIBLE
+- Read tab: a third text, "Biblia en español" (Versión Biblia Libre, all 66 books), shown
+  verse by verse with the World English Bible beside it (English can be turned off).
+  Tap 🔊 on a verse to hear it read with a Mexican Spanish voice, or use "Listen to all"
+  and "Stop". Psalm titles appear above the psalm; footnotes are not shown.
+- Spanish lessons: the Study page now has a weekly Bible reading (35 passages, e.g.
+  Juan 1:1–18, Salmos 23, Lucas 15:11–32) with "Leer y escuchar" and "Mark read"
+  (saved as done "read-S-<week>").
+- Greek and Hebrew: a new "Español" option in the Read tab (and "Show Spanish too" in
+  each grammar section) adds the Spanish verse under the English. Spanish uses English
+  verse numbers, so Hebrew verses are matched through the English reference.
+- "Save all texts for offline use" now includes the Spanish Bible (about 11 MB total).
+- License: the Versión Biblia Libre is CC BY-SA 4.0. The app shows the required credit
+  (bible/CREDITS.txt and the Read tab). The files in bible/s/ are an adaptation (footnotes
+  removed, English added) and are shared under the same CC BY-SA 4.0 license.
 
 NEW IN 2.1: READING THE ORIGINAL TEXTS
 - Read tab: the whole Greek New Testament (Nestle 1904) and the whole Hebrew Bible
@@ -36,11 +62,15 @@ NEW IN 2.1: READING THE ORIGINAL TEXTS
   edition). The Torah/Nevi'im/Ketuvim PDFs were page images; the same Hebrew text
   (Westminster Leningrad Codex) is used in digital form instead.
 
-DEPLOYING 2.1 (in addition to the six files below)
+DEPLOYING 2.2 (in addition to the six files below)
 - Also upload reader.js to the repository root, and the whole bible folder (keep it
   as a folder: drag the bible folder itself into GitHub's "Upload files" page in
-  Chrome or Edge). It has 70 files: plan.json, CREDITS.txt, g/ (28 files), h/ (40
-  files). Each file is under 2 MB.
+  Chrome or Edge). It has 136 files: plan.json, CREDITS.txt, g/ (28 files), h/ (40
+  files), s/ (66 files, new in 2.2). Each file is under 2 MB.
+- Updating from 2.2: upload index.html is not needed; upload cloud.js, sw.js, reader.js
+  and README.txt only.
+- Updating from 2.1: upload index.html, cloud.js, sw.js, reader.js, README.txt,
+  bible/plan.json, bible/CREDITS.txt and the bible/s folder. g/ and h/ are unchanged.
 - tools/ (optional, don't upload) contains the scripts used to build the bible folder.
 
 BEFORE UPDATING

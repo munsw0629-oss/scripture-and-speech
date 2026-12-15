@@ -22,7 +22,7 @@ function reveal(){appBox.hidden=false;$('nav').hidden=false;}
 function resetStudy(){view='Study';flashIndex=0;flipped=false;resetQuiz();resetTimer(false);render();}
 function guestData(){try{return clean(JSON.parse(localStorage.getItem(key)||'null'));}catch(e){return fresh();}}
 function hasGuest(){const g=guestData();if(same(g,fresh()))return false;try{return !user||localStorage.getItem(ACCOUNT_PREFIX+user.id+':imported')!==JSON.stringify(g);}catch{return true;}}
-function panel(){const guest=hasGuest();let html='<div class="cloud-head"><div><b>Scripture &amp; Speech 2.1</b><div id="cloudStatus" role="status" aria-live="polite" class="muted"></div></div>';
+function panel(){const guest=hasGuest();let html='<div class="cloud-head"><div><b>Scripture &amp; Speech 2.2.1</b><div id="cloudStatus" role="status" aria-live="polite" class="muted"></div></div>';
 if(user&&!recovery)html+='<div class="cloud-actions"><button id="syncNow" type="button">Sync now</button><button id="cloudSignout" type="button">Sign out</button></div>';
 html+='</div>';
 if(recovery){html+='<form id="recoveryForm" class="cloud-form"><h3>Set your new password</h3><label>New password (12+ characters)<input id="newPassword" type="password" minlength="12" required autocomplete="new-password"></label><button class="primary">Set new password</button></form>';}

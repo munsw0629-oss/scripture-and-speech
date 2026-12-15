@@ -4,13 +4,14 @@
    Hebrew Bible: Westminster Leningrad Codex, morphology and glosses from MACULA Hebrew (© Biblica, CC BY 4.0,
    including OpenScriptures Hebrew Bible morphology and Cherith glosses, CC BY 4.0).
    English: World English Bible (public domain).
+   Spanish: Versión Biblia Libre, © 2018-2020 Jonathan Gallagher y Shelly Barrios de Avila, CC BY-SA 4.0 (eBible.org).
    Text files live in bible/ and are downloaded one book at a time, then kept for offline use. */
 'use strict';
 (function () {
   const SX = window.SX = {};
   const OPTKEY = 'sns-reader-options';
   const R = {lang: 'G', book: 'JHN', ch: 1, range: null, sel: null, whole: false};
-  let opt = {gloss: true, eng: true, tr: false, acc: false, size: 1};
+  let opt = {gloss: true, eng: true, es: false, snd: true, tr: false, acc: false, size: 1};
   try { Object.assign(opt, JSON.parse(localStorage.getItem(OPTKEY) || '{}')); } catch (e) {}
   const saveOpt = () => { try { localStorage.setItem(OPTKEY, JSON.stringify(opt)); } catch (e) {} };
   const cache = {}, pending = {};
@@ -47,12 +48,69 @@
     const gl = w[0].map(m => m[1]).filter(Boolean).join(' ');
     return `<span class="sx-w" role="button" tabindex="0" data-sx="w" data-id="${id}"><b>${E(H(surf))}</b>${opt.tr ? `<em dir="ltr">${E(w[2])}</em>` : ''}${opt.gloss ? `<i dir="ltr">${E(gl || '·')}</i>` : ''}</span>`;
   }
+  // Spanish (VBL) uses English verse numbers: Hebrew rows carry the English reference when it differs.
+  function spaFor(L, b, c, row) {
+    const d = cache[bookPath('S', b)]; if (!d) return null;
+    const [v, , , lab] = row;
+    if (lab === 'title') return v === 1 ? ((d.t || {})[c] || '') : '';
+    let cc = c, vv = v; const m = /(\d+):(\d+)/.exec(lab || ''); if (m) { cc = +m[1]; vv = +m[2]; }
+    const r = d.c[cc - 1] && d.c[cc - 1].find(x => x[0] === vv); return r ? r[1] : '';
+  }
   function verseHtml(L, b, c, row, inRange) {
-    const [v, ws, eng, lab] = row;
+    if (L === 'S') return spaVerseHtml(b, c, row, inRange);
+    const [v, ws, eng, lab] = row, es = opt.es ? spaFor(L, b, c, row) : null;
     const label = lab && lab !== 'title' ? ` <small class="sx-elab">(English ${E(lab)})</small>` : lab === 'title' ? ' <small class="sx-elab">(title)</small>' : '';
     return `<div class="sx-verse ${inRange === false ? 'sx-dim' : ''}" id="sx-${c}-${v}">
       <div class="sx-orig ${L === 'H' ? 'sx-heb' : 'sx-grk'}" dir="${L === 'H' ? 'rtl' : 'ltr'}" lang="${L === 'H' ? 'he' : 'grc'}"><sup dir="ltr">${v}</sup>${ws.map((w, i) => wordHtml(L, w, `${b}|${c}|${v}|${i}`)).join(' ')}</div>
-      ${opt.eng ? `<p class="sx-eng">${eng ? E(eng) : '<span class="muted">—</span>'}${label}</p>` : ''}</div>`;
+      ${opt.eng ? `<p class="sx-eng">${eng ? E(eng) : '<span class="muted">—</span>'}${label}</p>` : ''}
+      ${opt.es ? (es === null ? '<p class="sx-es muted">Cargando…</p>' : es ? `<p class="sx-es" lang="es-MX"><span class="sx-tag">ES</span> ${E(es)}</p>` : '') : ''}
+      ${soundRow(L, c, v, opt.eng && eng)}</div>`;
+  }
+  // Spanish Bible row: [v, spanish, english]
+  function spaVerseHtml(b, c, row, inRange) {
+    const [v, es, eng] = row;
+    return `<div class="sx-verse ${inRange === false ? 'sx-dim' : ''}" id="sx-${c}-${v}">
+      <p class="sx-spa" lang="es-MX"><sup>${v}</sup>${es ? E(es) : '<span class="muted">—</span>'}</p>
+      ${opt.eng ? `<p class="sx-eng">${eng ? E(eng) : '<span class="muted">—</span>'}</p>` : ''}
+      ${soundRow('S', c, v, opt.eng && eng)}</div>`;
+  }
+  // ---------- sound: Greek (el-GR), Hebrew (he-IL), English, Spanish (es-MX) ----------
+  const VOICE = {G: ['el-gr', 'el', 'Greek'], H: ['he-il', 'he', 'Hebrew'], E: ['en-us', 'en', 'English'], S: ['es-mx', 'es', 'Spanish']};
+  // Greek: polytonic → accents the device voice understands (breathings and iota subscript dropped).
+  const grkSay = t => t.normalize('NFD').replace(/[\u0300\u0342]/g, '\u0301').replace(/[\u0313\u0314\u0345]/g, '').normalize('NFC');
+  // Hebrew: vowels kept, cantillation and verse marks dropped, maqaf read as a space.
+  const hebSay = t => noAcc(t).replace(/[\u05BE]/g, ' ').replace(/[\u05C0\u05C3]/g, '');
+  function soundRow(L, c, v, hasEng, exi) {
+    if (!opt.snd) return '';
+    const b = (k, lab) => `<button data-sx="say" data-l="${k}" data-c="${c}" data-v="${v}"${exi !== undefined ? ` data-x="${exi}"` : ''} aria-label="Listen in ${VOICE[k][2]}">🔊 ${lab}</button>`;
+    return `<div class="sx-sound">${L === 'S' ? b('S', 'Español') : b(L, L === 'G' ? 'Greek' : 'Hebrew')}${hasEng ? b('E', 'English') : ''}${L !== 'S' && opt.es ? b('S', 'Español') : ''}</div>`;
+  }
+  let warned = {};
+  function say(k, list) {
+    if (!('speechSynthesis' in window)) { alert('Text-to-speech is not available in this browser.'); return; }
+    speechSynthesis.cancel(); const voices = speechSynthesis.getVoices(), [full, short, name] = VOICE[k];
+    const vc = voices.find(x => x.lang.toLowerCase().replace('_', '-') === full) || voices.find(x => x.lang.toLowerCase().startsWith(short));
+    if (!vc && voices.length && !warned[k] && (k === 'G' || k === 'H')) { warned[k] = true;
+      alert(`This device has no ${name} voice yet, so the audio may not sound right. To add one: on iPhone/iPad, Settings › Accessibility › Spoken Content › Voices › ${name}; on Android, Settings › Text-to-speech › Google › Install voice data › ${name}; on Windows, Settings › Time & language › Speech › Add voices.`); }
+    list.filter(Boolean).forEach(t => { const u = new SpeechSynthesisUtterance(k === 'G' ? grkSay(t) : k === 'H' ? hebSay(t) : t); u.lang = vc ? vc.lang : full; u.rate = k === 'E' ? .9 : .8; if (vc) u.voice = vc; speechSynthesis.speak(u); });
+  }
+  // text of one verse row in a language
+  function rowText(L, k, b, c, row) {
+    if (L === 'S') return k === 'S' ? row[1] : row[2];
+    if (k === 'E') return row[2];
+    if (k === 'S') return spaFor(L, b, c, row);
+    if (L === 'G') return row[1].map(w => w[0]).join(' ');
+    return row[1].map(w => w[0].map(m => m[0]).join('') + (w[1] === '־' ? '־' : ' ')).join('').trim();
+  }
+  // Spanish text-to-speech (Mexican Spanish voice when the device has one); plays verses one after another.
+  function sayEs(list) { return say('S', list);
+  }
+  function shownRows() { // [chapter, row] pairs currently on screen
+    const L = R.lang, d = cache[bookPath(L, R.book)]; if (!d) return [];
+    const rg = R.range && R.range.b === R.book && R.range.L === L && !R.whole ? R.range : null, out = [];
+    if (rg) { for (let c = rg.c1; c <= rg.c2; c++) d.c[c - 1].forEach(r => { if ((c > rg.c1 || r[0] >= rg.v1) && (c < rg.c2 || r[0] <= rg.v2)) out.push([c, r]); }); }
+    else { const t = L === 'S' && (d.t || {})[R.ch]; if (t) out.push([R.ch, [0, t, '']]); d.c[R.ch - 1].forEach(r => out.push([R.ch, r])); }
+    return out;
   }
 
   // ---------- word details ----------
@@ -91,14 +149,18 @@
   // ---------- Read view ----------
   function optsHtml() {
     const t = (k, l) => `<button class="${opt[k] ? 'active' : ''}" data-sx="opt" data-k="${k}" aria-pressed="${!!opt[k]}">${l}</button>`;
-    return `<div class="sx-opts">${t('gloss', 'Word glosses')}${t('eng', 'English')}${R.lang === 'H' ? t('tr', 'Transliteration') + t('acc', 'Accent marks') : ''}
+    const snd = `${t('snd', 'Sound buttons')}<button data-sx="sayall" data-l="${R.lang}">🔊 Listen to all${R.lang === 'S' ? '' : R.lang === 'G' ? ' (Greek)' : ' (Hebrew)'}</button>${opt.eng ? `<button data-sx="sayall" data-l="E">🔊 All in English</button>` : ''}${R.lang !== 'S' && opt.es ? `<button data-sx="sayall" data-l="S">🔊 Todo en español</button>` : ''}<button data-sx="stop" aria-label="Stop audio">■ Stop</button>`;
+    if (R.lang === 'S') return `<div class="sx-opts">${t('eng', 'English')}${snd}
+      <button data-sx="size" data-d="-1" aria-label="Smaller text">A−</button><button data-sx="size" data-d="1" aria-label="Larger text">A+</button></div>`;
+    return `<div class="sx-opts">${t('gloss', 'Word glosses')}${t('eng', 'English')}${t('es', 'Español')}${R.lang === 'H' ? t('tr', 'Transliteration') + t('acc', 'Accent marks') : ''}${snd}
       <button data-sx="size" data-d="-1" aria-label="Smaller text">A−</button><button data-sx="size" data-d="1" aria-label="Larger text">A+</button></div>`;
   }
   SX.read = function () {
     if (!loadPlan()) return planErr ? `<div class="panel">The reading texts could not be loaded. Connect to the internet once and try again.</div>` : `<div class="panel">Loading…</div>`;
-    const L = R.lang, bl = books(L); if (!bl.find(x => x[0] === R.book)) { R.book = L === 'G' ? 'JHN' : 'GEN'; R.ch = 1; }
+    const L = R.lang, bl = books(L); if (!bl.find(x => x[0] === R.book)) { R.book = L === 'H' ? 'GEN' : 'JHN'; R.ch = 1; }
     const nch = bl.find(x => x[0] === R.book)[2]; R.ch = Math.max(1, Math.min(nch, R.ch));
-    const d = get(bookPath(L, R.book)); lex(L);
+    const d = get(bookPath(L, R.book)); if (L !== 'S') lex(L);
+    if (L !== 'S' && opt.es) get(bookPath('S', R.book));
     const rg = R.range && R.range.b === R.book && R.range.L === L ? R.range : null;
     let text = '';
     if (failed(bookPath(L, R.book))) text = '<p class="error">This book could not be loaded. Check your internet connection and try again.</p>';
@@ -106,14 +168,15 @@
     else if (rg && !R.whole) {
       for (let c = rg.c1; c <= rg.c2; c++) {
         if (rg.c2 > rg.c1) text += `<h3 class="sx-ch">Chapter ${c}</h3>`;
+        if (L === 'S' && c === rg.c1 && rg.v1 === 1 && (d.t || {})[c]) text += `<p class="sx-ptitle" lang="es-MX">${E(d.t[c])}</p>`;
         text += d.c[c - 1].filter(r => (c > rg.c1 || r[0] >= rg.v1) && (c < rg.c2 || r[0] <= rg.v2)).map(r => verseHtml(L, R.book, c, r)).join('');
       }
-    } else text = d.c[R.ch - 1].map(r => verseHtml(L, R.book, R.ch, r, rg ? ((R.ch > rg.c1 || (R.ch === rg.c1 && r[0] >= rg.v1)) && (R.ch < rg.c2 || (R.ch === rg.c2 && r[0] <= rg.v2))) : undefined)).join('');
+    } else text = (L === 'S' && (d.t || {})[R.ch] ? `<p class="sx-ptitle" lang="es-MX">${E(d.t[R.ch])}</p>` : '') + d.c[R.ch - 1].map(r => verseHtml(L, R.book, R.ch, r, rg ? ((R.ch > rg.c1 || (R.ch === rg.c1 && r[0] >= rg.v1)) && (R.ch < rg.c2 || (R.ch === rg.c2 && r[0] <= rg.v2))) : undefined)).join('');
     const wkKey = rg ? `read-${L}-${rg.week}` : '';
     return `<div class="hero"><div><div class="eyebrow">Read the original text with translation</div><h1>${rg && !R.whole ? E(rg.label) : `${E(bookName(L, R.book))} ${R.ch}`}</h1>
-        <p class="muted">${L === 'G' ? 'Greek New Testament (Nestle 1904)' : 'Hebrew Bible (Westminster Leningrad Codex)'} · English: World English Bible. Tap any word for its meaning and parsing.</p></div></div>
+        <p class="muted">${L === 'S' ? 'Biblia en español (Versión Biblia Libre) · English: World English Bible. Tap 🔊 to hear a verse in Spanish.' : `${L === 'G' ? 'Greek New Testament (Nestle 1904)' : 'Hebrew Bible (Westminster Leningrad Codex)'} · English: World English Bible. Tap any word for its meaning and parsing.`}</p></div></div>
       <div class="panel sx-panel" style="--sx:${opt.size}">
-        <div class="langs" role="group" aria-label="Text">${[['G', 'Greek New Testament'], ['H', 'Hebrew Bible']].map(([k, l]) => `<button class="${L === k ? 'active' : ''}" data-sx="lang" data-k="${k}">${l}</button>`).join('')}</div>
+        <div class="langs" role="group" aria-label="Text">${[['G', 'Greek New Testament'], ['H', 'Hebrew Bible'], ['S', 'Biblia en español']].map(([k, l]) => `<button class="${L === k ? 'active' : ''}" data-sx="lang" data-k="${k}">${l}</button>`).join('')}</div>
         ${rg ? `<div class="callout sx-wk"><b>Week ${rg.week} reading: ${E(rg.label)}</b><div class="actions">
             <button class="${data.done[wkKey] ? '' : 'primary'}" data-sx="wkdone" data-k="${wkKey}">${data.done[wkKey] ? '✓ Read (undo)' : '✓ Mark read'}</button>
             <button data-sx="whole">${R.whole ? 'Reading only' : 'Whole chapter'}</button><button data-sx="unrange">Close</button></div></div>` : ''}
@@ -124,26 +187,28 @@
         <div class="sx-text">${text}</div>
         ${d && (!rg || R.whole) ? `<div class="actions"><button data-sx="step" data-d="-1">‹ Previous chapter</button><button data-sx="step" data-d="1">Next chapter ›</button></div>` : ''}
       </div>
-      <div class="panel"><h3>This week's readings</h3><p class="muted">Each week has a Greek and a Hebrew passage that grows with your grammar.</p><div class="actions">
-        ${['G', 'H'].map(k => { const r = plan.read[k][data.week - 1]; return `<button data-sx="openwk" data-k="${k}">${k === 'G' ? 'Greek' : 'Hebrew'}: ${E(r.label)}${data.done[`read-${k}-${data.week}`] ? ' ✓' : ''}</button>`; }).join('')}</div>
-        <p class="footer">Offline: books you open are saved on this device. <button data-sx="saveall">Save all texts for offline use (about 8 MB)</button> <span id="sxSave"></span></p></div>
-      <p class="footer sx-credit">Greek: Nestle 1904 (public domain). Hebrew: Westminster Leningrad Codex. Morphology and word glosses: <a href="https://github.com/Clear-Bible/macula-greek" target="_blank" rel="noopener">MACULA Greek</a> and <a href="https://github.com/Clear-Bible/macula-hebrew" target="_blank" rel="noopener">MACULA Hebrew</a> © Biblica, Inc., <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (including Berean Interlinear glosses, public domain; OpenScriptures Hebrew Bible morphology and Cherith glosses, CC BY 4.0). English: World English Bible (public domain). Hebrew verse numbers follow the Hebrew Bible; where English numbering differs it is shown in brackets.</p>
+      <div class="panel"><h3>This week's readings</h3><p class="muted">Each week has a Greek and a Hebrew passage that grows with your grammar, plus a Spanish Bible passage for reading and listening.</p><div class="actions">
+        ${['G', 'H', 'S'].map(k => { const r = plan.read[k][data.week - 1]; return `<button data-sx="openwk" data-k="${k}">${{G: 'Greek', H: 'Hebrew', S: 'Spanish'}[k]}: ${E(r.label)}${data.done[`read-${k}-${data.week}`] ? ' ✓' : ''}</button>`; }).join('')}</div>
+        <p class="footer">Offline: books you open are saved on this device. <button data-sx="saveall">Save all texts for offline use (about 11 MB)</button> <span id="sxSave"></span></p></div>
+      <p class="footer sx-credit">Greek: Nestle 1904 (public domain). Hebrew: Westminster Leningrad Codex. Morphology and word glosses: <a href="https://github.com/Clear-Bible/macula-greek" target="_blank" rel="noopener">MACULA Greek</a> and <a href="https://github.com/Clear-Bible/macula-hebrew" target="_blank" rel="noopener">MACULA Hebrew</a> © Biblica, Inc., <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (including Berean Interlinear glosses, public domain; OpenScriptures Hebrew Bible morphology and Cherith glosses, CC BY 4.0). English: World English Bible (public domain). Spanish: <a href="https://ebible.org/find/details.php?id=spavbl" target="_blank" rel="noopener">Versión Biblia Libre</a> © 2018-2020 Jonathan Gallagher y Shelly Barrios de Avila (contributors Gustavo Sanabria y Rebekah Põldaas), <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>; shown without its footnotes, and Romans 16:25-27 is paired with the English doxology. Hebrew verse numbers follow the Hebrew Bible; where English numbering differs it is shown in brackets.</p>
       ${detailHtml()}`;
   };
 
   // ---------- Study view: weekly reading + grammar in the original text ----------
   SX.studyExtras = function () {
-    if (data.lang === 'S') return '';
     if (!loadPlan()) return planErr ? '' : `<div class="section"><h3>Reading & grammar in the original text</h3><p class="muted">Loading…</p></div>`;
+    if (data.lang === 'S') { const n = data.week, rd = plan.read.S[n - 1], k = `read-S-${n}`;
+      return `<div class="section"><h3>📖 Lectura bíblica semanal: ${E(rd.label)}</h3><p>Read a whole Bible passage in Spanish with the English beside it, and listen to each verse with a Mexican Spanish voice.</p>
+        <div class="actions"><button class="primary" data-sx="openwk" data-k="S">Leer y escuchar</button>${data.done[k] ? '<span class="tag">✓ Read this week</span>' : ''}</div></div>`; }
     const L = data.lang, n = data.week, rd = plan.read[L][n - 1], g = plan.gram[L + n], wkKey = `read-${L}-${n}`;
     let out = `<div class="section"><h3>📖 Weekly reading: ${E(rd.label)}</h3><p>Read the whole passage in ${L === 'G' ? 'Greek' : 'Hebrew'} with word-by-word glosses and an English translation. Tap any word for its parsing.</p>
       <div class="actions"><button class="primary" data-sx="openwk" data-k="${L}">Read with translation</button>${data.done[wkKey] ? '<span class="tag">✓ Read this week</span>' : ''}</div></div>`;
     if (!g) return out;
     const Q = quizState(L, n);
-    out += `<div class="section sx-gram"><h3>🔎 Grammar in the original text</h3><p>${E(g.focus)}</p><p class="muted">Highlighted words show this week's grammar in real verses. Tap a word for its meaning and parsing.</p>
+    out += `<div class="section sx-gram"><h3>🔎 Grammar in the original text</h3><p>${E(g.focus)}</p><p class="muted">Highlighted words show this week's grammar in real verses. Tap a word for its meaning and parsing.</p><div class="sx-opts"><button class="${opt.es ? 'active' : ''}" data-sx="opt" data-k="es" aria-pressed="${!!opt.es}">Show Spanish too</button></div>
       ${g.ex.map((x, xi) => `<div class="sx-ex"><div class="eyebrow">${E(refLabel(L, x.r))}${x.l && x.l !== 'title' ? ` (English ${E(x.l)})` : ''}</div>
         <div class="sx-orig ${L === 'H' ? 'sx-heb' : 'sx-grk'}" dir="${L === 'H' ? 'rtl' : 'ltr'}" lang="${L === 'H' ? 'he' : 'grc'}">${x.w.map((w, wi) => `<span class="sx-w ${w[3] ? 'sx-hl' : ''}" role="button" tabindex="0" data-sx="exw" data-x="${xi}" data-i="${wi}"><b>${E(L === 'H' ? H(w[0]) : w[0])}</b>${opt.gloss ? `<i dir="ltr">${E(w[1] || '·')}</i>` : ''}</span>`).join(' ')}</div>
-        <p class="sx-eng">${E(x.e)}</p></div>`).join('')}
+        <p class="sx-eng">${E(x.e)}</p>${opt.es && x.s ? `<p class="sx-es" lang="es-MX"><span class="sx-tag">ES</span> ${E(x.s)}</p>` : ''}${soundRow(L, 0, 0, true, xi)}</div>`).join('')}
       ${g.qz.length ? `<h3 style="margin-top:16px">Parse practice</h3>${g.qz.map((q, i) => { const a = Q.ans[i], done = Q.checked;
         const prompt = q.k === 'gloss' ? `What does <b class="${L === 'H' ? 'sx-heb' : 'sx-grk'}">${E(L === 'H' ? H(q.w) : q.w)}</b> mean in ${E(refLabel(L, q.r))}?`
           : L === 'H' && q.part ? `In <b class="sx-heb">${E(H(q.w))}</b> (${E(refLabel(L, q.r))}), what is <b class="sx-heb">${E(H(q.part))}</b>?` : `Parse <b class="${L === 'H' ? 'sx-heb' : 'sx-grk'}">${E(L === 'H' ? H(q.w) : q.w)}</b> (${E(refLabel(L, q.r))}).`;
@@ -166,7 +231,7 @@
 
   // ---------- events ----------
   async function saveAll(btn) {
-    const all = ['bible/g/lex.json', 'bible/h/lex.json'].concat(plan.books.G.map(x => bookPath('G', x[0])), plan.books.H.map(x => bookPath('H', x[0])));
+    const all = ['bible/g/lex.json', 'bible/h/lex.json'].concat(plan.books.G.map(x => bookPath('G', x[0])), plan.books.H.map(x => bookPath('H', x[0])), plan.books.S.map(x => bookPath('S', x[0])));
     btn.disabled = true; let n = 0, bad = 0; const out = document.getElementById('sxSave');
     for (const p of all) { try { const r = await fetch(p); if (!r.ok) bad++; } catch (e) { bad++; } n++; if (out) out.textContent = `${n} / ${all.length}`; }
     if (out) out.textContent = bad ? `Saved ${n - bad} of ${all.length}. Try again for the rest when online.` : '✓ All texts saved for offline use.';
@@ -175,10 +240,18 @@
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-sx]'); if (!t) { return; }
     const a = t.dataset.sx;
+    if (a === 'say') { const k = t.dataset.l;
+      if (t.dataset.x !== undefined) { const L = data.lang, x = plan.gram[L + data.week].ex[+t.dataset.x];
+        say(k, [k === 'E' ? x.e : k === 'S' ? x.s : L === 'G' ? x.w.map(w => w[0]).join(' ') : x.w.map(w => w[0]).join(' ')]); return; }
+      const L = R.lang, d = cache[bookPath(L, R.book)], c = +t.dataset.c, v = +t.dataset.v;
+      const r = v === 0 ? (shownRows().find(p => p[1][0] === 0) || [])[1] : d && d.c[c - 1].find(x => x[0] === v);
+      if (r) say(k, [rowText(L, k, R.book, c, r)]); return; }
+    if (a === 'sayall') { const k = t.dataset.l; say(k, shownRows().map(([c, r]) => rowText(R.lang, k, R.book, c, r))); return; }
+    if (a === 'stop') { if ('speechSynthesis' in window) speechSynthesis.cancel(); return; }
     if (a === 'w') { R.sel = {kind: 'read', id: t.dataset.id}; render(); return; }
     if (a === 'exw') { const g = plan.gram[data.lang + data.week], x = g.ex[+t.dataset.x]; R.sel = {kind: 'ex', L: data.lang, w: x.w[+t.dataset.i], ref: refLabel(data.lang, x.r)}; const y = scrollY; render(); scrollTo(0, y); return; }
     if (a === 'close') { R.sel = null; const y = scrollY; render(); scrollTo(0, y); return; }
-    if (a === 'lang') { R.lang = t.dataset.k; R.range = null; R.sel = null; R.book = R.lang === 'G' ? 'JHN' : 'GEN'; R.ch = 1; render(); return; }
+    if (a === 'lang') { R.lang = t.dataset.k; R.range = null; R.sel = null; R.book = R.lang === 'H' ? 'GEN' : 'JHN'; R.ch = 1; if ('speechSynthesis' in window) speechSynthesis.cancel(); render(); return; }
     if (a === 'opt') { opt[t.dataset.k] = !opt[t.dataset.k]; saveOpt(); const y = scrollY; render(); scrollTo(0, y); return; }
     if (a === 'size') { opt.size = Math.max(0.8, Math.min(1.8, Math.round((opt.size + 0.1 * +t.dataset.d) * 10) / 10)); saveOpt(); const y = scrollY; render(); scrollTo(0, y); return; }
     if (a === 'step') { const bl = books(R.lang), i = bl.findIndex(x => x[0] === R.book), d = +t.dataset.d; let c = R.ch + d, bi = i;
@@ -227,6 +300,10 @@
   .sx-dw{font-size:2rem;margin:4px 0}
   .sx-part{display:grid;grid-template-columns:minmax(70px,auto) 1fr;gap:10px;align-items:start;padding:7px 0;border-top:1px solid var(--line)}.sx-part .sx-heb{font-size:1.5rem;text-align:right}
   .sx-credit{line-height:1.5}
+  .sx-es{color:var(--ink);opacity:.86;font-size:.95em;margin-top:4px}.sx-tag{display:inline-block;font:600 .62rem system-ui;letter-spacing:.04em;color:var(--gold);border:1px solid var(--gold);border-radius:5px;padding:0 4px;vertical-align:2px}
+  .sx-spa{font-family:Georgia,"Noto Serif","Times New Roman",serif;font-size:1.15em;line-height:1.6;margin:0}.sx-spa sup{font-size:.62rem;color:var(--muted);font-family:system-ui;margin-right:4px}
+  .sx-sound{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.sx-sound button{min-height:34px;padding:3px 10px;font-size:.8rem;border-radius:999px}
+  .sx-ptitle{font-style:italic;color:var(--muted);margin:6px 0 2px}
   @media(max-width:760px){.sx-nav{grid-template-columns:1fr 1fr auto auto}.sx-w b{font-size:1.25em}.sx-heb .sx-w b{font-size:1.45em}}
   @media(prefers-color-scheme:dark){.sx-hl{background:#5a4a2a}.sx-w:hover{background:#344d44}}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
