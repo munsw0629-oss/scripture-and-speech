@@ -24,3 +24,14 @@ Changes made for this app: words were reformatted into one file per book; parsin
 rewritten as plain-English descriptions; Hebrew verses were matched to English verse numbers
 (where the Hebrew and English numbering differ, the English number is shown in brackets);
 grammar examples and parsing questions were selected automatically from the morphology.
+
+SPANISH — Versión Biblia Libre (VBL), files in s/
+Versión Biblia Libre, copyright © 2018-2020 Jonathan Gallagher y Shelly Barrios de Avila.
+Contributors: Gustavo Sanabria y Rebekah Põldaas. Source: eBible.org (https://ebible.org/find/details.php?id=spavbl).
+License: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0),
+https://creativecommons.org/licenses/by-sa/4.0/
+Changes made for this app: the HTML edition was converted to one JSON file per book; footnotes,
+cross-references and speaker labels (Song of Songs) were removed; the World English Bible verse
+was added beside each Spanish verse; Romans 16:25-27 is paired with the WEB doxology (WEB 14:24-26);
+Spanish lines were added to the grammar examples in plan.json. These adapted Spanish files are
+shared under the same CC BY-SA 4.0 license.
