@@ -1,4 +1,4 @@
-const CACHE='scripture-speech-v2.2.1';
+const CACHE='scripture-speech-v2.3.0';
 // Bible texts are kept in their own cache (not cleared by app updates). Change BIBLE only when the text data changes.
 const BIBLE='sns-bible-v1';
 const SDK='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.102.0';
