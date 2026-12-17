@@ -1,9 +1,28 @@
-SCRIPTURE & SPEECH 2.2.1 — GitHub Pages + Supabase
+SCRIPTURE & SPEECH 2.3.1 — GitHub Pages + Supabase
 
 RELEASE: Candidate for personal testing (not live-tested against Supabase).
 This package preserves the original 35 weekly modules and 210 practice sessions.
 The public Supabase project URL and publishable browser key are preconfigured in
 cloud.js. No database password, service role key or secret key is required.
+
+NEW IN 2.3.1: EASY HEBREW PRONUNCIATION
+- Hebrew words now show the same easy pronunciation style as the lessons and the Greek
+  (בְּרֵאשִׁית → be-re-SHIT, capitals = stressed syllable). The stress comes from the accent
+  marks in the Hebrew text; the divine name is shown as a-do-NAI. Word cards also keep the
+  scholarly transliteration (bərēʾšiyṯ). Words the source left without a transliteration are
+  read from their vowel points.
+- Update: upload reader.js, sw.js, cloud.js and README.txt.
+
+NEW IN 2.3: PRONUNCIATION AND TAP-TO-HEAR WORDS
+- Greek: every word now has its pronunciation under it, in the course's style (ὁ λόγος →
+  ho LO-gos; capitals = stressed syllable). Hebrew keeps its transliteration. The option is
+  now called "Pronunciation" for both languages and is on by default.
+- Tap any word (Greek, Hebrew, or Spanish) to open its card: 🔊 Hear it, 🐢 Slowly, and how to
+  say it. Greek and Hebrew cards still show meaning and parsing; Spanish cards show the syllables.
+- Greek voice: "Classroom (Erasmian)" (default) or "Modern Greek", switchable on any Greek word
+  card. Classroom Greek is read by a Spanish voice using the classroom pronunciation, because
+  Spanish has the same pure vowels; it is also used for whole-verse Greek audio.
+- Update: upload reader.js, sw.js, cloud.js and README.txt.
 
 NEW IN 2.2.1: SOUND UNDER EVERY VERSE
 - Every verse in the Read tab (Greek, Hebrew and Spanish) and every grammar example has
